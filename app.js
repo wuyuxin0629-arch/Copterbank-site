@@ -4,7 +4,20 @@ const $=s=>document.querySelector(s); let map,markers=[],records=[],events=[],ac
 const copy={zh:{heroSub:'把每一份应援心意，留在曼谷地图上。',couple:'双人合照 · 一起的回忆',bank:'Bank 的每一个瞬间',copter:'Copter 的每一个瞬间',mapEyebrow:'OUR SUPPORT JOURNEY',mapTitle:'曼谷应援地图',mapDesc:'每一个地点，都是一份值得收藏的心意。',activity:'活动',allEvents:'所有活动',showAll:'显示全部打卡',wallTitle:'打卡照片墙',timelineTitle:'应援时间线',empty:'还没有打卡内容，来添加第一份回忆吧。',addTitle:'把你的打卡\n放进地图里。',addDesc:'任何人都可以分享照片、地点和时间。上传后，大家都能即时看到。',newPost:'新增打卡',eventName:'活动名称',startDate:'活动开始日期',endDate:'活动结束日期',personTag:'照片人物',photos:'照片（可多选）',photoLimit:'每张照片最多 8MB，支持 JPG、PNG、WebP。',addressZh:'地址（中文）',addressEn:'地址（英文）',addressTh:'地址（泰文）',visitTime:'实际打卡日期和时间',submit:'发布打卡 ↗',expiryNote:'活动内所有打卡会在活动结束日的次日 00:00（曼谷时间）统一清除。'},en:{heroSub:'Every little support memory, saved on the Bangkok map.',couple:'Together · Shared memories',bank:'Every moment of Bank',copter:'Every moment of Copter',mapEyebrow:'OUR SUPPORT JOURNEY',mapTitle:'Bangkok Support Map',mapDesc:'Every place holds a memory worth keeping.',activity:'Activity',allEvents:'All activities',showAll:'Show all check-ins',wallTitle:'Photo Wall',timelineTitle:'Support Timeline',empty:'No check-ins yet. Add the first memory.',addTitle:'Put your check-in\non the map.',addDesc:'Everyone can share photos, places and visit times. New posts appear for everyone.',newPost:'Add a check-in',eventName:'Activity name',startDate:'Activity start date',endDate:'Activity end date',personTag:'Photo tag',photos:'Photos (multiple allowed)',photoLimit:'Up to 8MB each. JPG, PNG and WebP.',addressZh:'Address (Chinese)',addressEn:'Address (English)',addressTh:'Address (Thai)',visitTime:'Actual visit date and time',submit:'Publish check-in ↗',expiryNote:'All check-ins in an activity are cleared together at 00:00 Bangkok time on the day after its end date.'},th:{heroSub:'เก็บทุกความทรงจำแห่งการซัพพอร์ตไว้บนแผนที่กรุงเทพฯ',couple:'ภาพคู่ · ความทรงจำร่วมกัน',bank:'ทุกช่วงเวลาของ Bank',copter:'ทุกช่วงเวลาของ Copter',mapEyebrow:'OUR SUPPORT JOURNEY',mapTitle:'แผนที่ซัพพอร์ตกรุงเทพฯ',mapDesc:'ทุกสถานที่คือความทรงจำที่ควรค่าแก่การเก็บไว้',activity:'กิจกรรม',allEvents:'ทุกกิจกรรม',showAll:'แสดงทุกเช็กอิน',wallTitle:'แกลเลอรีภาพ',timelineTitle:'ไทม์ไลน์',empty:'ยังไม่มีเช็กอิน มาเพิ่มความทรงจำแรกกัน',addTitle:'เพิ่มเช็กอิน\nลงบนแผนที่',addDesc:'ทุกคนสามารถแชร์รูปภาพ สถานที่ และเวลาได้ ทุกคนจะเห็นโพสต์ใหม่ทันที',newPost:'เพิ่มเช็กอิน',eventName:'ชื่อกิจกรรม',startDate:'วันเริ่มกิจกรรม',endDate:'วันสิ้นสุดกิจกรรม',personTag:'แท็กบุคคลในภาพ',photos:'รูปภาพ (เลือกได้หลายรูป)',photoLimit:'ไม่เกิน 8MB ต่อรูป รองรับ JPG, PNG และ WebP',addressZh:'ที่อยู่ (ภาษาจีน)',addressEn:'ที่อยู่ (ภาษาอังกฤษ)',addressTh:'ที่อยู่ (ภาษาไทย)',visitTime:'วันและเวลาที่ไปจริง',submit:'เผยแพร่เช็กอิน ↗',expiryNote:'เช็กอินทั้งหมดในกิจกรรมจะถูกลบพร้อมกันเวลา 00:00 น. ตามเวลากรุงเทพฯ ในวันถัดจากวันสิ้นสุดกิจกรรม'}};
 function tr(k){return (copy[lang]||copy.zh)[k]||k}function setLang(l){lang=l;document.querySelectorAll('[data-i18n]').forEach(el=>{const k=el.dataset.i18n;el.textContent=tr(k)});document.querySelectorAll('[data-lang]').forEach(b=>b.classList.toggle('active',b.dataset.lang===l));render()}
 document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>setLang(b.dataset.lang)));
-document.querySelectorAll('.person').forEach(b=>{ b.addEventListener('click',()=>{activeFilter = b.dataset.filter; // 同步上传表单的照片人物分类$('#personTag').value = activeFilter;document.querySelectorAll('.person').forEach(x=>{x.classList.toggle('selected', x === b); });render(); });});
+document.querySelectorAll('.person').forEach(b => {
+  b.addEventListener('click', () => {
+    activeFilter = b.dataset.filter;
+
+    // 同步上传表单的人物分类
+    $('#personTag').value = activeFilter;
+
+    document.querySelectorAll('.person').forEach(x => {
+      x.classList.toggle('selected', x === b);
+    });
+
+    render();
+  });
+});
 function initMap(){map=L.map('map').setView([13.7563,100.5018],11);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map)}
 function escapeHtml(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function address(r){return lang==='en'?(r.address_en||r.address_zh):lang==='th'?(r.address_th||r.address_zh):(r.address_zh||r.address_en)}
