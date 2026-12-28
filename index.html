@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f4eee3"><title>Copterbank · New Year Support 2027</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top"><a class="brand" href="#home">copterbank<span>✳</span></a><div class="lang"><button data-lang="zh" class="active">中</button><button data-lang="en">EN</button><button data-lang="th">ไทย</button></div></header>
+<main id="home">
+  <section class="hero"><p class="eyebrow">A LITTLE PLACE FULL OF LOVE</p><h1>NEW YEAR<br><em>SUPPORT 2027</em></h1><p class="hero-sub" data-i18n="heroSub">把每一份应援心意，留在曼谷地图上。</p><div class="spark">✳</div></section>
+  <section class="people" aria-label="Copterbank sections">
+    <button class="person couple selected" data-filter="Copterbank"><span class="person-no">01 / TOGETHER</span><span class="person-title">Copterbank</span><span class="person-note" data-i18n="couple">双人合照 · 一起的回忆</span><span class="person-arrow">↗</span></button>
+    <button class="person bank" data-filter="Bank"><span class="person-no">02 / BANK</span><span class="person-title">Bank</span><span class="person-note" data-i18n="bank">Bank 的每一个瞬间</span><span class="person-arrow">↗</span></button>
+    <button class="person copter" data-filter="Copter"><span class="person-no">03 / COPTER</span><span class="person-title">Copter</span><span class="person-note" data-i18n="copter">Copter 的每一个瞬间</span><span class="person-arrow">↗</span></button>
+  </section>
+  <section class="intro-row"><div><p class="eyebrow" data-i18n="mapEyebrow">OUR SUPPORT JOURNEY</p><h2 data-i18n="mapTitle">曼谷应援地图</h2></div><p data-i18n="mapDesc">每一个地点，都是一份值得收藏的心意。</p></section>
+  <section class="toolbar"><label class="event-label"><span data-i18n="activity">活动</span><select id="eventSelect"><option value="" data-i18n="allEvents">所有活动</option></select></label><button id="showAll" class="text-btn" data-i18n="showAll">显示全部打卡</button></section>
+  <div id="map" aria-label="Bangkok support map"></div>
+  <section class="intro-row gallery-heading"><div><p class="eyebrow">MEMORIES, COLLECTED</p><h2 data-i18n="wallTitle">打卡照片墙</h2></div><span id="count" class="count">0 POSTS</span></section>
+  <section id="wall" class="wall"><div class="empty" data-i18n="empty">还没有打卡内容，来添加第一份回忆吧。</div></section>
+  <section class="intro-row timeline-heading"><div><p class="eyebrow">MOMENTS IN TIME</p><h2 data-i18n="timelineTitle">应援时间线</h2></div></section>
+  <section id="timeline" class="timeline"><div class="empty" data-i18n="empty">还没有打卡内容，来添加第一份回忆吧。</div></section>
+  <section class="submit-section" id="add"><div class="submit-copy"><p class="eyebrow">ADD YOUR MEMORY</p><h2 data-i18n="addTitle">把你的打卡<br>放进地图里。</h2><p data-i18n="addDesc">任何人都可以分享照片、地点和时间。上传后，大家都能即时看到。</p><div class="stamp">CB<br>2027</div></div>
+    <form id="checkinForm" class="form-card">
+      <h3 data-i18n="newPost">新增打卡</h3>
+      <label><span data-i18n="eventName">活动名称</span><input id="eventName" required maxlength="80" placeholder="例如：Bangkok New Year Support"></label>
+      <div class="date-grid"><label><span data-i18n="startDate">活动开始日期</span><input id="startDate" type="date" required></label><label><span data-i18n="endDate">活动结束日期</span><input id="endDate" type="date" required></label></div>
+      <label><span data-i18n="personTag">照片人物</span><select id="personTag"><option>Copterbank</option><option>Bank</option><option>Copter</option></select></label>
+      <label><span data-i18n="photos">照片（可多选）</span><input id="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple required><small data-i18n="photoLimit">每张照片最多 8MB，支持 JPG、PNG、WebP。</small></label>
+      <label><span data-i18n="addressZh">地址（中文）</span><input id="addressZh" required maxlength="250" placeholder="中文地点地址"></label>
+      <label><span data-i18n="addressEn">Address (English)</span><input id="addressEn" maxlength="250" placeholder="Place address in English"></label>
+      <label><span data-i18n="addressTh">ที่อยู่ (ภาษาไทย)</span><input id="addressTh" maxlength="250" placeholder="ที่อยู่ภาษาไทย"></label>
+      <label><span data-i18n="visitTime">实际打卡日期和时间</span><input id="visitTime" type="datetime-local" required></label>
+      <div class="form-actions"><button class="submit-btn" type="submit" id="submitBtn" data-i18n="submit">发布打卡 ↗</button><p id="formStatus" role="status"></p></div>
+      <p class="privacy-note" data-i18n="expiryNote">活动内所有打卡会在活动结束日的次日 00:00（曼谷时间）统一清除。</p>
+    </form>
+  </section>
+</main>
+<footer><span>© COPTERBANK 2027</span><span>MADE WITH ♡ FOR EVERY MEMORY</span></footer>
+<div id="lightbox" class="lightbox" hidden><button id="closeLightbox" aria-label="Close">×</button><img id="lightboxImg" alt="Support memory"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="config.js"></script><script src="app.js"></script>
+</body></html>

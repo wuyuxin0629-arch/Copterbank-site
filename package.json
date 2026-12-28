@@ -1,0 +1,1 @@
+{"name":"copterbank-site","private":true,"type":"module","dependencies":{"@supabase/supabase-js":"^2.57.0"}}
