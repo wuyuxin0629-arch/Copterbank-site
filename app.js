@@ -1,7 +1,7 @@
 ```javascript
-// ==============================
-// Copterbank 网站主程序 app.js
-// ==============================
+// ==========================================
+// COPTERBANK - 网站主程序
+// ==========================================
 
 const cfg = window.COPTERBANK_CONFIG || {};
 
@@ -18,7 +18,7 @@ const client = (
 
 const $ = (selector) => document.querySelector(selector);
 
-let map;
+let map = null;
 let markers = [];
 let records = [];
 let events = [];
@@ -27,9 +27,9 @@ let activeFilter = 'Copterbank';
 let activeEvent = '';
 let lang = 'zh';
 
-// ==============================
-// 多语言文字
-// ==============================
+// ==========================================
+// 页面文字
+// ==========================================
 
 const copy = {
   zh: {
@@ -54,7 +54,7 @@ const copy = {
     personTag: '照片人物',
     photos: '照片（可多选）',
     photoLimit: '每张照片最多 8MB，支持 JPG、PNG、WebP。',
-    addressZh: '上传地址',
+    address: '上传地址',
     submit: '发布打卡 ↗',
     expiryNote: '活动内所有打卡会在活动结束日的次日 00:00（曼谷时间）统一清除。'
   },
@@ -81,7 +81,7 @@ const copy = {
     personTag: 'Photo tag',
     photos: 'Photos (multiple allowed)',
     photoLimit: 'Up to 8MB each. JPG, PNG and WebP.',
-    addressZh: 'Upload address',
+    address: 'Upload address',
     submit: 'Publish check-in ↗',
     expiryNote: 'All check-ins in an activity are cleared together at 00:00 Bangkok time on the day after its end date.'
   },
@@ -108,7 +108,7 @@ const copy = {
     personTag: 'แท็กบุคคลในภาพ',
     photos: 'รูปภาพ (เลือกได้หลายรูป)',
     photoLimit: 'ไม่เกิน 8MB ต่อรูป รองรับ JPG, PNG และ WebP',
-    addressZh: 'ที่อยู่',
+    address: 'ที่อยู่',
     submit: 'เผยแพร่เช็กอิน ↗',
     expiryNote: 'เช็กอินทั้งหมดในกิจกรรมจะถูกลบพร้อมกันเวลา 00:00 น. ตามเวลากรุงเทพฯ ในวันถัดจากวันสิ้นสุดกิจกรรม'
   }
@@ -118,16 +118,11 @@ function tr(key) {
   return (copy[lang] || copy.zh)[key] || key;
 }
 
-// ==============================
-// 页面语言切换
-// ==============================
-
 function setLang(language) {
   lang = language;
 
-  document.querySelectorAll('[data-i18n]').forEach((el) => {
-    const key = el.dataset.i18n;
-    el.textContent = tr(key);
+  document.querySelectorAll('[data-i18n]').forEach((element) => {
+    element.textContent = tr(element.dataset.i18n);
   });
 
   document.querySelectorAll('[data-lang]').forEach((button) => {
@@ -146,106 +141,53 @@ document.querySelectorAll('[data-lang]').forEach((button) => {
   });
 });
 
-// ==============================
-// 隐藏不再需要的旧表单和时间线
-// ==============================
+// ==========================================
+// 安全处理文字
+// ==========================================
 
-function hideOldField(selector) {
-  const input = $(selector);
-
-  if (!input) return;
-
-  const wrapper =
-    input.closest('.form-group') ||
-    input.closest('.form-field') ||
-    input.closest('.field') ||
-    input.closest('label') ||
-    input.parentElement;
-
-  if (wrapper) {
-    wrapper.style.display = 'none';
-  } else {
-    input.style.display = 'none';
-  }
+function escapeHtml(value = '') {
+  return String(value).replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[char]));
 }
 
-function removeOldFields() {
-  // 只保留一个地址输入框：沿用原来的 addressZh
-  hideOldField('#addressEn');
-  hideOldField('#addressTh');
+// ==========================================
+// 地址兼容旧数据
+// ==========================================
 
-  // 隐藏原来的实际打卡时间输入框
-  hideOldField('#visitTime');
-
-  // 将中文地址框改成唯一地址框
-  const addressLabel = $('[data-i18n="addressZh"]');
-
-  if (addressLabel) {
-    addressLabel.textContent = '上传地址';
-  }
-
-  const addressInput = $('#addressZh');
-
-  if (addressInput) {
-    addressInput.placeholder = '请输入打卡地点地址';
-  }
-
-  // 删除应援时间线显示区域
-  const timeline = $('#timeline');
-
-  if (timeline) {
-    const section = timeline.closest('section');
-
-    if (section) {
-      section.style.display = 'none';
-    } else {
-      timeline.style.display = 'none';
-    }
-  }
-
-  // 隐藏时间线标题（如果有）
-  document.querySelectorAll('[data-i18n="timelineTitle"]').forEach((el) => {
-    const section = el.closest('section');
-
-    if (section) {
-      section.style.display = 'none';
-    } else {
-      el.style.display = 'none';
-    }
-  });
+function getAddress(record) {
+  return (
+    record.address_zh ||
+    record.address_en ||
+    record.address_th ||
+    ''
+  );
 }
 
-removeOldFields();
+// ==========================================
+// 时间显示
+// ==========================================
 
-// ==============================
-// 人物分类窗口
-// ==============================
+function formatTime(value) {
+  if (!value) return '';
 
-document.querySelectorAll('.person').forEach((button) => {
-  button.addEventListener('click', () => {
-    activeFilter = button.dataset.filter;
+  return new Date(value).toLocaleString(
+    lang === 'zh' ? 'zh-CN' : lang === 'th' ? 'th-TH' : 'en-US',
+    { timeZone: 'Asia/Bangkok' }
+  );
+}
 
-    const personTag = $('#personTag');
-
-    if (personTag) {
-      personTag.value = activeFilter;
-    }
-
-    document.querySelectorAll('.person').forEach((item) => {
-      item.classList.toggle('selected', item === button);
-    });
-
-    render();
-  });
-});
-
-// ==============================
-// 地图
-// ==============================
+// ==========================================
+// 地图初始化
+// ==========================================
 
 function initMap() {
   if (!window.L || !$('#map')) {
-    console.error('地图初始化失败：请检查 Leaflet 和 #map。');
+    console.error('Leaflet 地图没有加载成功。');
     return;
   }
 
@@ -260,220 +202,312 @@ function initMap() {
   ).addTo(map);
 }
 
-// ==============================
-// 安全处理文字
-// ==============================
+// ==========================================
+// 当前地图筛选
+// ==========================================
 
-function escapeHtml(value = '') {
-  return String(value).replace(/[&<>"']/g, (char) => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;'
-  }[char]));
-}
-
-// ==============================
-// 地址显示
-// ==============================
-
-function address(record) {
-  return (
-    record.address_zh ||
-    record.address_en ||
-    record.address_th ||
-    ''
-  );
-}
-
-// ==============================
-// 根据人物和活动筛选地图内容
-// ==============================
-
-function filtered() {
+function getFilteredRecords() {
   return records.filter((record) => {
-    const personMatch =
+    const personMatches =
       activeFilter === 'all' ||
       record.person_tag === activeFilter;
 
-    const eventMatch =
+    const eventMatches =
       !activeEvent ||
       record.event_id === activeEvent;
 
-    return personMatch && eventMatch;
+    return personMatches && eventMatches;
   });
 }
 
-// ==============================
-// 照片墙：始终显示所有已上传照片
-// 地图：按照人物和活动筛选
-// ==============================
+// ==========================================
+// 三个人物窗口：显示对应分类照片
+// ==========================================
 
-function render() {
-  const allRows = records.slice().sort((a, b) => {
-    return new Date(b.visit_at) - new Date(a.visit_at);
+function renderPersonWindows() {
+  const people = ['Copterbank', 'Bank', 'Copter'];
+
+  people.forEach((person) => {
+    const container = $(`#posts-${person}`);
+
+    if (!container) return;
+
+    const personRecords = records
+      .filter((record) => {
+        const personMatches = record.person_tag === person;
+        const eventMatches =
+          !activeEvent || record.event_id === activeEvent;
+
+        return personMatches && eventMatches;
+      })
+      .sort((a, b) => {
+        return new Date(b.visit_at) - new Date(a.visit_at);
+      });
+
+    const memories = personRecords.flatMap((record) => {
+      return (record.photo_urls || []).map((url) => ({
+        url,
+        address: getAddress(record),
+        time: record.visit_at,
+        eventName: record.event_name || ''
+      }));
+    });
+
+    if (!memories.length) {
+      container.innerHTML = `
+        <span class="person-empty">
+          ${tr('empty')}
+        </span>
+      `;
+      return;
+    }
+
+    // 每个人物窗口显示最新的四张照片
+    container.innerHTML = memories.slice(0, 4).map((memory) => {
+      return `
+        <div class="person-memory">
+          <img
+            src="${escapeHtml(memory.url)}"
+            data-full="${escapeHtml(memory.url)}"
+            alt="${escapeHtml(person)} support photo"
+            loading="lazy"
+          >
+
+          <p>${escapeHtml(memory.address)}</p>
+
+          <small>
+            ${escapeHtml(formatTime(memory.time))}
+          </small>
+
+          <small>
+            ${escapeHtml(memory.eventName)}
+          </small>
+        </div>
+      `;
+    }).join('');
   });
+}
 
-  const mapRows = filtered();
+// ==========================================
+// 照片墙：显示全部人物的所有照片
+// 不受人物窗口筛选影响
+// ==========================================
 
-  // 照片墙始终显示所有照片，不受人物窗口筛选影响
+function renderPhotoWall() {
   const wall = $('#wall');
 
-  if (wall) {
-    const photoHtml = allRows.map((record) => {
-      const urls = record.photo_urls || [];
+  if (!wall) return;
 
-      return urls.map((url) => {
-        return `
-          <article class="post">
-            <img
-              src="${escapeHtml(url)}"
-              data-full="${escapeHtml(url)}"
-              alt="Support photo"
-              loading="lazy"
-            >
-            <div class="post-info">
-              <span class="tag">
-                ${escapeHtml(record.person_tag || '')}
-              </span>
+  const allPhotos = records
+    .slice()
+    .sort((a, b) => {
+      return new Date(b.visit_at) - new Date(a.visit_at);
+    })
+    .flatMap((record) => {
+      return (record.photo_urls || []).map((url) => ({
+        url,
+        person: record.person_tag || '',
+        address: getAddress(record),
+        time: record.visit_at,
+        eventName: record.event_name || ''
+      }));
+    });
 
-              <p>${escapeHtml(address(record))}</p>
-
-              <small>
-                ${new Date(record.visit_at).toLocaleString()}
-                ·
-                ${escapeHtml(record.event_name || '')}
-              </small>
-            </div>
-          </article>
-        `;
-      }).join('');
-    }).join('');
-
-    wall.innerHTML = photoHtml || `
-      <div class="empty">${tr('empty')}</div>
-    `;
-  }
-
-  // 照片墙数量
   const count = $('#count');
 
   if (count) {
-    const totalPhotos = allRows.reduce((total, record) => {
-      return total + (record.photo_urls || []).length;
-    }, 0);
-
-    count.textContent = `${totalPhotos} POSTS`;
+    count.textContent = `${allPhotos.length} POSTS`;
   }
 
-  // 不再生成应援时间线
-  const timeline = $('#timeline');
-
-  if (timeline) {
-    timeline.innerHTML = '';
+  if (!allPhotos.length) {
+    wall.innerHTML = `
+      <div class="empty">${tr('empty')}</div>
+    `;
+    return;
   }
 
-  // 更新地图标记
-  if (map) {
-    markers.forEach((marker) => {
-      map.removeLayer(marker);
-    });
+  wall.innerHTML = allPhotos.map((photo) => {
+    return `
+      <article class="post">
+        <img
+          src="${escapeHtml(photo.url)}"
+          data-full="${escapeHtml(photo.url)}"
+          alt="Support photo"
+          loading="lazy"
+        >
 
-    markers = [];
+        <div class="post-info">
+          <span class="tag">
+            ${escapeHtml(photo.person)}
+          </span>
 
-    mapRows.forEach((record) => {
-      if (
-        record.latitude !== null &&
-        record.longitude !== null &&
-        record.latitude !== undefined &&
-        record.longitude !== undefined
-      ) {
-        const marker = L.marker([
-          Number(record.latitude),
-          Number(record.longitude)
-        ])
-          .addTo(map)
-          .bindPopup(`
-            <b>${escapeHtml(record.person_tag || '')}</b>
-            <br>
-            ${escapeHtml(address(record))}
-            <br>
-            ${new Date(record.visit_at).toLocaleString()}
-          `);
+          <p>${escapeHtml(photo.address)}</p>
 
-        markers.push(marker);
-      }
-    });
-  }
+          <small>
+            ${escapeHtml(formatTime(photo.time))}
+            ·
+            ${escapeHtml(photo.eventName)}
+          </small>
+        </div>
+      </article>
+    `;
+  }).join('');
+}
 
-  // 点击照片放大
-  document.querySelectorAll('.post img').forEach((img) => {
-    img.addEventListener('click', () => {
+// ==========================================
+// 地图标记：按人物窗口和活动筛选
+// ==========================================
+
+function renderMapMarkers() {
+  if (!map) return;
+
+  markers.forEach((marker) => {
+    map.removeLayer(marker);
+  });
+
+  markers = [];
+
+  const rows = getFilteredRecords();
+
+  rows.forEach((record) => {
+    const latitude = Number(record.latitude);
+    const longitude = Number(record.longitude);
+
+    if (
+      !Number.isFinite(latitude) ||
+      !Number.isFinite(longitude)
+    ) {
+      return;
+    }
+
+    const marker = L.marker([latitude, longitude])
+      .addTo(map)
+      .bindPopup(`
+        <b>${escapeHtml(record.person_tag || '')}</b>
+        <br>
+        ${escapeHtml(getAddress(record))}
+        <br>
+        ${escapeHtml(formatTime(record.visit_at))}
+      `);
+
+    markers.push(marker);
+  });
+}
+
+// ==========================================
+// 点击照片放大
+// ==========================================
+
+function bindPhotoClicks() {
+  document.querySelectorAll('img[data-full]').forEach((img) => {
+    if (img.dataset.bound === 'true') return;
+
+    img.dataset.bound = 'true';
+
+    img.addEventListener('click', (event) => {
+      event.stopPropagation();
+
       const lightbox = $('#lightbox');
       const lightboxImg = $('#lightboxImg');
 
-      if (lightbox && lightboxImg) {
-        lightboxImg.src = img.dataset.full;
-        lightbox.hidden = false;
-      }
+      if (!lightbox || !lightboxImg) return;
+
+      lightboxImg.src = img.dataset.full;
+      lightbox.hidden = false;
     });
   });
 }
 
-// ==============================
-// 照片放大窗口
-// ==============================
+// ==========================================
+// 刷新所有显示内容
+// ==========================================
 
-if ($('#closeLightbox')) {
-  $('#closeLightbox').onclick = () => {
-    $('#lightbox').hidden = true;
-  };
+function render() {
+  renderPersonWindows();
+  renderPhotoWall();
+  renderMapMarkers();
+  bindPhotoClicks();
+
+  document.querySelectorAll('.person').forEach((button) => {
+    button.classList.toggle(
+      'selected',
+      button.dataset.filter === activeFilter
+    );
+  });
 }
 
-if ($('#lightbox')) {
-  $('#lightbox').onclick = (event) => {
-    if (event.target.id === 'lightbox') {
-      $('#lightbox').hidden = true;
+// ==========================================
+// 人物窗口点击
+// ==========================================
+
+document.querySelectorAll('.person').forEach((button) => {
+  button.addEventListener('click', () => {
+    activeFilter = button.dataset.filter;
+
+    const personTag = $('#personTag');
+
+    if (personTag) {
+      personTag.value = activeFilter;
     }
-  };
-}
 
-// ==============================
+    render();
+  });
+});
+
+// ==========================================
 // 显示全部打卡
-// ==============================
+// ==========================================
 
 if ($('#showAll')) {
-  $('#showAll').onclick = () => {
+  $('#showAll').addEventListener('click', () => {
     activeFilter = 'all';
 
-    document.querySelectorAll('.person').forEach((item) => {
-      item.classList.remove('selected');
+    document.querySelectorAll('.person').forEach((button) => {
+      button.classList.remove('selected');
     });
 
     render();
-  };
+  });
 }
 
-// ==============================
+// ==========================================
 // 活动筛选
-// ==============================
+// ==========================================
 
 if ($('#eventSelect')) {
-  $('#eventSelect').onchange = (event) => {
+  $('#eventSelect').addEventListener('change', (event) => {
     activeEvent = event.target.value;
     render();
-  };
+  });
 }
 
-// ==============================
-// 从 Supabase 读取活动和打卡
-// ==============================
+// ==========================================
+// 照片放大窗口关闭
+// ==========================================
+
+if ($('#closeLightbox')) {
+  $('#closeLightbox').addEventListener('click', () => {
+    $('#lightbox').hidden = true;
+  });
+}
+
+if ($('#lightbox')) {
+  $('#lightbox').addEventListener('click', (event) => {
+    if (event.target.id === 'lightbox') {
+      $('#lightbox').hidden = true;
+    }
+  });
+}
+
+// ==========================================
+// 读取 Supabase 数据
+// ==========================================
 
 async function load() {
   if (!client) {
     if ($('#formStatus')) {
-      $('#formStatus').textContent = 'Supabase 配置未加载';
+      $('#formStatus').textContent =
+        'Supabase 配置未加载，请检查 config.js。';
     }
 
     return;
@@ -504,34 +538,45 @@ async function load() {
     const select = $('#eventSelect');
 
     if (select) {
+      const previousValue = activeEvent;
+
       select.innerHTML = `
         <option value="">${tr('allEvents')}</option>
       ` + events.map((event) => `
-        <option value="${event.id}">
+        <option value="${escapeHtml(event.id)}">
           ${escapeHtml(event.name)}
-          (${event.start_date}–${event.end_date})
+          (${escapeHtml(event.start_date)}–${escapeHtml(event.end_date)})
         </option>
       `).join('');
+
+      if (events.some((event) => event.id === previousValue)) {
+        select.value = previousValue;
+      } else {
+        activeEvent = '';
+        select.value = '';
+      }
     }
 
     render();
 
   } catch (error) {
-    console.error('读取数据失败：', error);
+    console.error('读取 Supabase 数据失败：', error);
 
     if ($('#formStatus')) {
       $('#formStatus').textContent =
-        '读取失败：' + (error.message || '请检查 Supabase 设置。');
+        '读取失败：' + (error.message || '请检查数据库设置。');
     }
   }
 }
 
-// ==============================
+// ==========================================
 // 上传打卡
-// ==============================
+// ==========================================
 
-if ($('#checkinForm')) {
-  $('#checkinForm').addEventListener('submit', async (event) => {
+const checkinForm = $('#checkinForm');
+
+if (checkinForm) {
+  checkinForm.addEventListener('submit', async (event) => {
     event.preventDefault();
 
     if (!client) {
@@ -539,66 +584,64 @@ if ($('#checkinForm')) {
       return;
     }
 
-    const button = $('#submitBtn');
+    const submitButton = $('#submitBtn');
     const status = $('#formStatus');
     const files = [...($('#photos')?.files || [])];
 
+    const eventName = $('#eventName')?.value.trim();
+    const startDate = $('#startDate')?.value;
+    const endDate = $('#endDate')?.value;
+    const personTag = $('#personTag')?.value;
+    const address = $('#addressInput')?.value.trim();
+
+    // 基本检查
+    if (!eventName) {
+      status.textContent = '请填写活动名称。';
+      return;
+    }
+
+    if (!startDate || !endDate) {
+      status.textContent = '请选择活动开始和结束日期。';
+      return;
+    }
+
+    if (endDate < startDate) {
+      status.textContent = '活动结束日期不能早于开始日期。';
+      return;
+    }
+
+    if (!['Copterbank', 'Bank', 'Copter'].includes(personTag)) {
+      status.textContent = '请选择照片人物。';
+      return;
+    }
+
+    if (!address) {
+      status.textContent = '请填写打卡地址。';
+      return;
+    }
+
     if (!files.length) {
-      if (status) status.textContent = '请先选择要上传的照片。';
+      status.textContent = '请先选择要上传的照片。';
       return;
     }
 
     if (files.some((file) => file.size > 8 * 1024 * 1024)) {
-      if (status) status.textContent = '有照片超过 8MB，请缩小后再上传。';
+      status.textContent = '有照片超过 8MB，请缩小后再上传。';
       return;
     }
 
     if (files.some((file) => {
       return !['image/jpeg', 'image/png', 'image/webp'].includes(file.type);
     })) {
-      if (status) status.textContent = '仅支持 JPG、PNG、WebP。';
+      status.textContent = '仅支持 JPG、PNG、WebP。';
       return;
     }
 
-    const eventName = $('#eventName')?.value.trim();
-    const startDate = $('#startDate')?.value;
-    const endDate = $('#endDate')?.value;
-
-    const personTag = $('#personTag')?.value;
-
-    // 只读取一个地址框
-    const uploadedAddress = $('#addressZh')?.value.trim();
-
-    if (!eventName) {
-      if (status) status.textContent = '请填写活动名称。';
-      return;
-    }
-
-    if (!startDate || !endDate) {
-      if (status) status.textContent = '请选择活动开始和结束日期。';
-      return;
-    }
-
-    if (endDate < startDate) {
-      if (status) status.textContent = '活动结束日期不能早于开始日期。';
-      return;
-    }
-
-    if (!personTag || !['Copterbank', 'Bank', 'Copter'].includes(personTag)) {
-      if (status) status.textContent = '请选择照片人物。';
-      return;
-    }
-
-    if (!uploadedAddress) {
-      if (status) status.textContent = '请填写打卡地址。';
-      return;
-    }
-
-    if (button) button.disabled = true;
-    if (status) status.textContent = '正在上传照片…';
+    submitButton.disabled = true;
+    status.textContent = '正在上传照片，请稍等…';
 
     try {
-      // 查找已有活动，避免重复创建
+      // 查找同名称、同日期的活动
       let currentEvent = events.find((item) => {
         return (
           item.name === eventName &&
@@ -607,7 +650,7 @@ if ($('#checkinForm')) {
         );
       });
 
-      // 没有活动时创建新活动
+      // 不存在时创建活动
       if (!currentEvent) {
         const { data, error } = await client
           .from('events')
@@ -625,7 +668,7 @@ if ($('#checkinForm')) {
         events.push(data);
       }
 
-      // 上传照片到 Supabase Storage
+      // 上传照片文件
       const paths = [];
 
       for (const file of files) {
@@ -635,9 +678,10 @@ if ($('#checkinForm')) {
         );
 
         const uniqueId = (
-          window.crypto && crypto.randomUUID
+          window.crypto &&
+          typeof window.crypto.randomUUID === 'function'
         )
-          ? crypto.randomUUID()
+          ? window.crypto.randomUUID()
           : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
         const path = `${currentEvent.id}/${uniqueId}-${safeName}`;
@@ -655,23 +699,25 @@ if ($('#checkinForm')) {
         paths.push(path);
       }
 
+      // 获取照片公开地址
       const photoUrls = paths.map((path) => {
         return client
           .storage
           .from('checkin-photos')
-          .getPublicUrl(path).data.publicUrl;
+          .getPublicUrl(path)
+          .data.publicUrl;
       });
 
-      // 自动记录发布时的时间，不再让用户手动填写
+      // 自动记录上传时间，不需要访客手动填写
       const uploadTime = new Date().toISOString();
 
-      // 地址尝试转换为地图坐标
+      // 将地址转换为地图坐标
       let latitude = null;
       let longitude = null;
 
       try {
         const query = encodeURIComponent(
-          uploadedAddress + ', Bangkok, Thailand'
+          address + ', Bangkok, Thailand'
         );
 
         const response = await fetch(
@@ -683,92 +729,83 @@ if ($('#checkinForm')) {
           }
         );
 
-        const hits = await response.json();
+        if (response.ok) {
+          const hits = await response.json();
 
-        if (hits && hits[0]) {
-          latitude = Number(hits[0].lat);
-          longitude = Number(hits[0].lon);
+          if (hits && hits[0]) {
+            latitude = Number(hits[0].lat);
+            longitude = Number(hits[0].lon);
+          }
         }
       } catch (geoError) {
-        console.warn('地址定位失败，将保存地址和照片：', geoError);
+        console.warn('地址定位失败：', geoError);
       }
 
-      // 保存打卡记录
-      // 继续沿用原数据库字段，避免旧数据结构不兼容
+      // 写入打卡数据库
+      // 使用原有数据库字段，不需要修改 Supabase 表结构
       const { error: insertError } = await client
         .from('checkins')
         .insert({
           event_id: currentEvent.id,
           event_name: currentEvent.name,
 
-          // 按人物分类
           person_tag: personTag,
 
           photo_paths: paths,
           photo_urls: photoUrls,
 
-          // 只使用一个地址框
-          address_zh: uploadedAddress,
+          address_zh: address,
           address_en: '',
           address_th: '',
 
           latitude,
           longitude,
 
-          // 自动保存上传时间
           visit_at: uploadTime
         });
 
       if (insertError) throw insertError;
 
-      // 保留上传时选择的人物分类
-      const uploadedCategory = personTag;
+      // 保存当前选择的人物分类
+      activeFilter = personTag;
 
-      if (status) {
-        status.textContent = '发布成功！正在更新照片墙和地图…';
-      }
+      // 清空表单
+      checkinForm.reset();
 
-      // 清空表单，但恢复人物分类
-      event.target.reset();
+      // 恢复刚刚选择的人物分类
+      $('#personTag').value = personTag;
 
-      if ($('#personTag')) {
-        $('#personTag').value = uploadedCategory;
-      }
-
-      // 上传后切换到刚刚上传的人物分类
-      activeFilter = uploadedCategory;
-
-      document.querySelectorAll('.person').forEach((item) => {
-        item.classList.toggle(
+      // 更新人物窗口选中状态
+      document.querySelectorAll('.person').forEach((button) => {
+        button.classList.toggle(
           'selected',
-          item.dataset.filter === uploadedCategory
+          button.dataset.filter === personTag
         );
       });
 
-      // 重新读取所有数据
+      status.textContent = '发布成功！正在更新照片墙和地图…';
+
+      // 重新读取数据库，更新所有窗口
       await load();
 
-      if (status) {
-        status.textContent = '发布成功！照片、地址和时间已保存。';
-      }
+      status.textContent =
+        '发布成功！照片已进入对应人物窗口和照片墙。';
 
     } catch (error) {
       console.error('上传失败：', error);
 
-      if (status) {
-        status.textContent =
-          '发布失败：' + (error.message || '请检查 Supabase 设置。');
-      }
+      status.textContent =
+        '发布失败：' + (error.message || '请检查 Supabase 设置。');
 
     } finally {
-      if (button) button.disabled = false;
+      submitButton.disabled = false;
     }
   });
 }
 
-// ==============================
-// 启动网站
-// ==============================
+// ==========================================
+// 启动
+// ==========================================
 
 initMap();
 load();
